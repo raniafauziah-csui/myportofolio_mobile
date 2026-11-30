@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
-import 'package:myportofolio_mobile/skill.dart';
+import 'package:myportofolio_mobile/models/skill.dart';
 
 /// Exception thrown when an API request returns a non-2xx status code.
 class ApiException implements Exception {

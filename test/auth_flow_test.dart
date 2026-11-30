@@ -37,6 +37,26 @@ void main() {
     expect(authState.isLoggedIn, isFalse);
   });
 
+  test('clearSession removes the token and notifies listeners', () async {
+    final client = MockClient(
+      (_) async => _jsonResponse(<String, String>{'token': 'abc123'}, 200),
+    );
+    final authState = AuthState(
+      ApiClient(client: client, baseUrl: 'https://test.local'),
+    );
+    int notifications = 0;
+    authState.addListener(() => notifications++);
+
+    await authState.login('rania', 'password');
+    expect(authState.token, 'abc123');
+
+    authState.clearSession();
+
+    expect(authState.token, isNull);
+    expect(authState.isLoggedIn, isFalse);
+    expect(notifications, greaterThanOrEqualTo(2));
+  });
+
   testWidgets('Home login and logout actions update authentication state', (
     WidgetTester tester,
   ) async {

@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/screens/skill_detail_screen.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
-import 'package:myportofolio_mobile/skill.dart';
+import 'package:myportofolio_mobile/models/skill.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 import 'package:provider/provider.dart';
@@ -32,6 +32,28 @@ class _SkillListScreenState extends State<SkillListScreen> {
     await future;
   }
 
+  Future<void> _handleSessionExpired() async {
+    if (!mounted) return;
+    context.read<AuthState>().clearSession();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Sesi login berakhir. Silakan login lagi.')),
+    );
+    await ensureLoggedIn(context);
+  }
+
+  Future<void> _handleApiException(ApiException error, String action) async {
+    if (error.statusCode == 401) {
+      await _handleSessionExpired();
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Gagal $action (${error.statusCode}): ${error.message}'),
+      ),
+    );
+  }
+
   Future<void> _addSkill() async {
     if (!await ensureLoggedIn(context) || !mounted) return;
 
@@ -43,11 +65,7 @@ class _SkillListScreenState extends State<SkillListScreen> {
 
     final String? token = context.read<AuthState>().token;
     if (token == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sesi login berakhir. Silakan login lagi.'),
-        ),
-      );
+      await _handleSessionExpired();
       return;
     }
 
@@ -61,14 +79,7 @@ class _SkillListScreenState extends State<SkillListScreen> {
         const SnackBar(content: Text('Skill berhasil ditambahkan.')),
       );
     } on ApiException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Gagal menambahkan skill (${error.statusCode}): ${error.message}',
-          ),
-        ),
-      );
+      await _handleApiException(error, 'menambahkan skill');
     } on http.ClientException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -88,11 +99,7 @@ class _SkillListScreenState extends State<SkillListScreen> {
 
     final String? token = context.read<AuthState>().token;
     if (token == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sesi login berakhir. Silakan login lagi.'),
-        ),
-      );
+      await _handleSessionExpired();
       return;
     }
 
@@ -106,14 +113,7 @@ class _SkillListScreenState extends State<SkillListScreen> {
         const SnackBar(content: Text('Skill berhasil diperbarui.')),
       );
     } on ApiException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Gagal memperbarui skill (${error.statusCode}): ${error.message}',
-          ),
-        ),
-      );
+      await _handleApiException(error, 'memperbarui skill');
     } on http.ClientException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -146,11 +146,7 @@ class _SkillListScreenState extends State<SkillListScreen> {
 
     final String? token = context.read<AuthState>().token;
     if (token == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sesi login berakhir. Silakan login lagi.'),
-        ),
-      );
+      await _handleSessionExpired();
       return;
     }
 
@@ -164,14 +160,7 @@ class _SkillListScreenState extends State<SkillListScreen> {
         context,
       ).showSnackBar(const SnackBar(content: Text('Skill berhasil dihapus.')));
     } on ApiException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Gagal menghapus skill (${error.statusCode}): ${error.message}',
-          ),
-        ),
-      );
+      await _handleApiException(error, 'menghapus skill');
     } on http.ClientException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

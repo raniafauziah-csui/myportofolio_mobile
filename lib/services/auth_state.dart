@@ -27,4 +27,12 @@ class AuthState extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// Clears the local session without calling the server.
+  ///
+  /// Used when the API returns 401 so the user is asked to log in again.
+  void clearSession() {
+    _token = null;
+    notifyListeners();
+  }
 }

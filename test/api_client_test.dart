@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
-import 'package:myportofolio_mobile/skill.dart';
+import 'package:myportofolio_mobile/models/skill.dart';
 
 const String _baseUrl = 'https://api.example.com';
 

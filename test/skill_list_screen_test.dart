@@ -89,6 +89,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SkillDetailScreen), findsOneWidget);
+    expect(
+      _richTextContaining('Id: 5b4722b3-2b4e-4e8c-9aef-b0ff4d3e3210'),
+      findsOneWidget,
+    );
+    expect(_richTextContaining('Category: programming'), findsOneWidget);
+    expect(
+      _richTextContaining('Description: Mobile app development'),
+      findsOneWidget,
+    );
+    expect(_richTextContaining('Icon URL: -'), findsOneWidget);
     expect(_richTextContaining('Star count: 3'), findsOneWidget);
     expect(_richTextContaining('Starred: No'), findsOneWidget);
   });
@@ -263,5 +273,57 @@ void main() {
 
     expect(find.text('Skill berhasil dihapus.'), findsOneWidget);
     expect(find.text('No skills found.'), findsOneWidget);
+  });
+
+  testWidgets('401 response clears the session and asks for login again', (
+    WidgetTester tester,
+  ) async {
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/v1/skills/' && request.method == 'GET') {
+        return http.Response(
+          jsonEncode(<dynamic>[]),
+          200,
+          headers: const <String, String>{'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/api/v1/skills/' && request.method == 'POST') {
+        expect(request.headers['Authorization'], 'Token stale');
+        return http.Response('unauthorized', 401);
+      }
+      if (request.url.path == '/api/v1/auth/token/') {
+        return http.Response(
+          jsonEncode(<String, String>{'token': 'fresh'}),
+          200,
+          headers: const <String, String>{'content-type': 'application/json'},
+        );
+      }
+      throw StateError('Unexpected request: ${request.method} ${request.url}');
+    });
+    final api = ApiClient(client: client, baseUrl: _baseUrl);
+
+    await tester.pumpWidget(_buildApp(api, initialToken: 'stale'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add skill'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Skill'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Flutter');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Build mobile apps',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Sesi login berakhir. Silakan login lagi.'),
+      findsOneWidget,
+    );
+    expect(find.text('Username'), findsWidgets);
+    expect(
+      tester.element(find.byType(MaterialApp)).read<AuthState>().token,
+      isNull,
+    );
   });
 }

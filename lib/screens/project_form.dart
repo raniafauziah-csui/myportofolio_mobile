@@ -34,7 +34,10 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
         title: const Center(
           child: Text(
             'Add Project Form',
-            style: TextStyle(color: AppColors.cream, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: AppColors.cream,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         backgroundColor: AppColors.brown,

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:myportofolio_mobile/skill.dart';
+import 'package:myportofolio_mobile/models/skill.dart';
 
 void main() {
   test('Skill maps API snake_case fields and nullable icon URL', () {

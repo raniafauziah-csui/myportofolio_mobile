@@ -19,6 +19,7 @@ class Skill {
 
   @JsonKey(includeToJson: false)
   final String id;
+
   final String name;
   final String category;
   final String description;

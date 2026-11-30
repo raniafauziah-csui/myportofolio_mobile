@@ -40,7 +40,11 @@ class _EducationFormPageState extends State<EducationFormPage> {
     super.dispose();
   }
 
-  InputDecoration _decoration(String label, {String? hint, Widget? suffixIcon}) {
+  InputDecoration _decoration(
+    String label, {
+    String? hint,
+    Widget? suffixIcon,
+  }) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
@@ -234,7 +238,8 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     hint: 'Contoh: Ilmu Komputer',
                   ),
                   textInputAction: TextInputAction.next,
-                  validator: (value) => _validateText(value, 'Jurusan', max: 100),
+                  validator: (value) =>
+                      _validateText(value, 'Jurusan', max: 100),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(

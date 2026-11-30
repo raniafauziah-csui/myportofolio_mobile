@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:myportofolio_mobile/skill.dart';
+import 'package:myportofolio_mobile/models/skill.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 
 class SkillDetailScreen extends StatelessWidget {
@@ -31,8 +31,10 @@ class SkillDetailScreen extends StatelessWidget {
             const SizedBox(height: 16),
             Text(skill.name, style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
+            _InfoRow(label: 'Id', value: skill.id),
             _InfoRow(label: 'Category', value: skill.category),
             _InfoRow(label: 'Description', value: skill.description),
+            _InfoRow(label: 'Icon URL', value: skill.iconUrl ?? '-'),
             _InfoRow(label: 'Star count', value: '${skill.starCount}'),
             _InfoRow(label: 'Starred', value: skill.isStarred ? 'Yes' : 'No'),
           ],
