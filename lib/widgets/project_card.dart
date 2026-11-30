@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/screens/education_form.dart';
+import 'package:myportofolio_mobile/screens/experience_list_screen.dart';
 import 'package:myportofolio_mobile/screens/login_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
@@ -37,6 +38,14 @@ class ItemCard extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                   builder: (context) => const SkillListScreen(),
+                ),
+              );
+              break;
+            case 'Lihat Experience':
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ExperienceListScreen(),
                 ),
               );
               break;

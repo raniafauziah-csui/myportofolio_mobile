@@ -45,6 +45,7 @@ void main() {
     expect(find.text('Tambah Proyek'), findsOneWidget);
     expect(find.text('Tambah Pendidikan'), findsOneWidget);
     expect(find.text('Lihat Skill'), findsOneWidget);
+    expect(find.text('Lihat Experience'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
   });
 
@@ -81,6 +82,8 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Add Project'), findsOneWidget);
     expect(find.text('Add Education'), findsOneWidget);
+    expect(find.text('Skills'), findsOneWidget);
+    expect(find.text('Experience'), findsOneWidget);
 
     await tester.tap(find.text('Add Education'));
     await tester.pumpAndSettle();

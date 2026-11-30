@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
+import 'package:myportofolio_mobile/models/experience.dart';
 import 'package:myportofolio_mobile/models/skill.dart';
 
 /// Exception thrown when an API request returns a non-2xx status code.
@@ -20,6 +21,7 @@ class ApiClient {
   ApiClient({http.Client? client, this.baseUrl = apiBaseUrl})
     : _client = client ?? http.Client();
 
+  static const String _experiencesPath = '/api/v1/experiences/';
   static const String _skillsPath = '/api/v1/skills/';
   static const String _tokenPath = '/api/v1/auth/token/';
   static const String _logoutPath = '/api/v1/auth/logout/';
@@ -77,6 +79,60 @@ class ApiClient {
   Future<void> deleteSkill(String skillId, {required String token}) async {
     final response = await _client.delete(
       _uri('$_skillsPath$skillId/'),
+      headers: _headers(token: token),
+    );
+    _ensureSuccess(response);
+  }
+
+  Future<List<Experience>> getExperiences() async {
+    final response = await _client.get(
+      _uri(_experiencesPath),
+      headers: const <String, String>{'Accept': 'application/json'},
+    );
+    _ensureSuccess(response);
+
+    final decoded = jsonDecode(response.body) as List<dynamic>;
+    return decoded
+        .map((item) => Experience.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<Experience> createExperience(
+    Experience experience, {
+    required String token,
+  }) async {
+    final response = await _client.post(
+      _uri(_experiencesPath),
+      headers: _headers(token: token),
+      body: jsonEncode(experience.toJson()),
+    );
+    _ensureSuccess(response);
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    return Experience.fromJson(decoded);
+  }
+
+  Future<Experience> updateExperience(
+    Experience experience, {
+    required String token,
+  }) async {
+    final response = await _client.patch(
+      _uri('$_experiencesPath${experience.id}/'),
+      headers: _headers(token: token),
+      body: jsonEncode(experience.toJson()),
+    );
+    _ensureSuccess(response);
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    return Experience.fromJson(decoded);
+  }
+
+  Future<void> deleteExperience(
+    String experienceId, {
+    required String token,
+  }) async {
+    final response = await _client.delete(
+      _uri('$_experiencesPath$experienceId/'),
       headers: _headers(token: token),
     );
     _ensureSuccess(response);
