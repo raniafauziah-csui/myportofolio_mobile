@@ -77,6 +77,109 @@ class _SkillListScreenState extends State<SkillListScreen> {
     }
   }
 
+  Future<void> _editSkill(Skill currentSkill) async {
+    if (!await ensureLoggedIn(context) || !mounted) return;
+
+    final Skill? skill = await showDialog<Skill>(
+      context: context,
+      builder: (_) => SkillFormDialog(skill: currentSkill),
+    );
+    if (skill == null || !mounted) return;
+
+    final String? token = context.read<AuthState>().token;
+    if (token == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sesi login berakhir. Silakan login lagi.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      await context.read<ApiClient>().updateSkill(skill, token: token);
+      if (!mounted) return;
+      setState(() {
+        _skillsFuture = context.read<ApiClient>().getSkills();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Skill berhasil diperbarui.')),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Gagal memperbarui skill (${error.statusCode}): ${error.message}',
+          ),
+        ),
+      );
+    } on http.ClientException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Tidak dapat terhubung ke server: $error')),
+      );
+    }
+  }
+
+  Future<void> _deleteSkill(Skill skill) async {
+    if (!await ensureLoggedIn(context) || !mounted) return;
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Skill?'),
+        content: Text('Are you sure you want to delete ${skill.name}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final String? token = context.read<AuthState>().token;
+    if (token == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sesi login berakhir. Silakan login lagi.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      await context.read<ApiClient>().deleteSkill(skill.id, token: token);
+      if (!mounted) return;
+      setState(() {
+        _skillsFuture = context.read<ApiClient>().getSkills();
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Skill berhasil dihapus.')));
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Gagal menghapus skill (${error.statusCode}): ${error.message}',
+          ),
+        ),
+      );
+    } on http.ClientException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Tidak dapat terhubung ke server: $error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -146,6 +249,29 @@ class _SkillListScreenState extends State<SkillListScreen> {
                     title: Text(skill.name),
                     subtitle: Text('${skill.category}\n${skill.description}'),
                     isThreeLine: true,
+                    trailing: PopupMenuButton<_SkillAction>(
+                      tooltip: 'Skill actions',
+                      onSelected: (action) async {
+                        switch (action) {
+                          case _SkillAction.edit:
+                            await _editSkill(skill);
+                            break;
+                          case _SkillAction.delete:
+                            await _deleteSkill(skill);
+                            break;
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem(
+                          value: _SkillAction.edit,
+                          child: Text('Edit'),
+                        ),
+                        PopupMenuItem(
+                          value: _SkillAction.delete,
+                          child: Text('Delete'),
+                        ),
+                      ],
+                    ),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -165,8 +291,12 @@ class _SkillListScreenState extends State<SkillListScreen> {
   }
 }
 
+enum _SkillAction { edit, delete }
+
 class SkillFormDialog extends StatefulWidget {
-  const SkillFormDialog({super.key});
+  const SkillFormDialog({super.key, this.skill});
+
+  final Skill? skill;
 
   @override
   State<SkillFormDialog> createState() => _SkillFormDialogState();
@@ -178,6 +308,18 @@ class _SkillFormDialogState extends State<SkillFormDialog> {
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _iconUrlController = TextEditingController();
   String _category = 'programming';
+
+  @override
+  void initState() {
+    super.initState();
+    final skill = widget.skill;
+    if (skill == null) return;
+
+    _nameController.text = skill.name;
+    _descriptionController.text = skill.description;
+    _iconUrlController.text = skill.iconUrl ?? '';
+    _category = skill.category;
+  }
 
   @override
   void dispose() {
@@ -205,6 +347,7 @@ class _SkillFormDialogState extends State<SkillFormDialog> {
 
     Navigator.of(context).pop(
       Skill(
+        id: widget.skill?.id ?? '',
         name: _nameController.text.trim(),
         category: _category,
         description: _descriptionController.text.trim(),
@@ -218,7 +361,7 @@ class _SkillFormDialogState extends State<SkillFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add Skill'),
+      title: Text(widget.skill == null ? 'Add Skill' : 'Edit Skill'),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(

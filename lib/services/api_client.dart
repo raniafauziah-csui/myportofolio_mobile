@@ -62,6 +62,26 @@ class ApiClient {
     return Skill.fromJson(decoded);
   }
 
+  Future<Skill> updateSkill(Skill skill, {required String token}) async {
+    final response = await _client.patch(
+      _uri('$_skillsPath${skill.id}/'),
+      headers: _headers(token: token),
+      body: jsonEncode(skill.toJson()),
+    );
+    _ensureSuccess(response);
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    return Skill.fromJson(decoded);
+  }
+
+  Future<void> deleteSkill(String skillId, {required String token}) async {
+    final response = await _client.delete(
+      _uri('$_skillsPath$skillId/'),
+      headers: _headers(token: token),
+    );
+    _ensureSuccess(response);
+  }
+
   Future<String> obtainToken(String username, String password) async {
     final response = await _client.post(
       _uri(_tokenPath),

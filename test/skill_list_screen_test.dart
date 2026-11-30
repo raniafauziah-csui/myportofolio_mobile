@@ -12,21 +12,27 @@ import 'package:provider/provider.dart';
 
 const String _baseUrl = 'https://api.example.com';
 
-Map<String, dynamic> _skillJson() => <String, dynamic>{
+Map<String, dynamic> _skillJson({
+  String name = 'Flutter',
+  String category = 'programming',
+  String description = 'Mobile app development',
+}) => <String, dynamic>{
   'id': '5b4722b3-2b4e-4e8c-9aef-b0ff4d3e3210',
-  'name': 'Flutter',
-  'category': 'programming',
-  'description': 'Mobile app development',
+  'name': name,
+  'category': category,
+  'description': description,
   'icon_url': null,
   'star_count': 3,
   'is_starred': false,
 };
 
-Widget _buildApp(ApiClient api) {
+Widget _buildApp(ApiClient api, {String? initialToken}) {
   return MultiProvider(
     providers: [
       Provider<ApiClient>.value(value: api),
-      ChangeNotifierProvider<AuthState>(create: (_) => AuthState(api)),
+      ChangeNotifierProvider<AuthState>(
+        create: (_) => AuthState(api, initialToken: initialToken),
+      ),
     ],
     child: const MaterialApp(home: SkillListScreen()),
   );
@@ -150,5 +156,112 @@ void main() {
 
     expect(find.text('Skill berhasil ditambahkan.'), findsOneWidget);
     expect(find.text('Flutter'), findsOneWidget);
+  });
+
+  testWidgets('Editing a skill sends changes and refreshes the list', (
+    WidgetTester tester,
+  ) async {
+    bool updated = false;
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/v1/skills/' && request.method == 'GET') {
+        return http.Response(
+          jsonEncode(<dynamic>[
+            _skillJson(
+              description: updated
+                  ? 'Updated mobile app development'
+                  : 'Mobile app development',
+            ),
+          ]),
+          200,
+          headers: const <String, String>{'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path.endsWith('/5b4722b3-2b4e-4e8c-9aef-b0ff4d3e3210/') &&
+          request.method == 'PATCH') {
+        expect(request.headers['Authorization'], 'Token abc123');
+        expect(jsonDecode(request.body), <String, dynamic>{
+          'name': 'Flutter',
+          'category': 'programming',
+          'description': 'Updated mobile app development',
+          'icon_url': null,
+        });
+        updated = true;
+        return http.Response(
+          jsonEncode(_skillJson(description: 'Updated mobile app development')),
+          200,
+          headers: const <String, String>{'content-type': 'application/json'},
+        );
+      }
+      throw StateError('Unexpected request: ${request.method} ${request.url}');
+    });
+
+    await tester.pumpWidget(
+      _buildApp(
+        ApiClient(client: client, baseUrl: _baseUrl),
+        initialToken: 'abc123',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Skill actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Skill'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Updated mobile app development',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Skill berhasil diperbarui.'), findsOneWidget);
+    expect(
+      find.text('programming\nUpdated mobile app development'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Deleting a skill requires confirmation and refreshes the list', (
+    WidgetTester tester,
+  ) async {
+    bool deleted = false;
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/v1/skills/' && request.method == 'GET') {
+        return http.Response(
+          jsonEncode(deleted ? <dynamic>[] : <dynamic>[_skillJson()]),
+          200,
+          headers: const <String, String>{'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path.endsWith('/5b4722b3-2b4e-4e8c-9aef-b0ff4d3e3210/') &&
+          request.method == 'DELETE') {
+        expect(request.headers['Authorization'], 'Token abc123');
+        deleted = true;
+        return http.Response('', 204);
+      }
+      throw StateError('Unexpected request: ${request.method} ${request.url}');
+    });
+
+    await tester.pumpWidget(
+      _buildApp(
+        ApiClient(client: client, baseUrl: _baseUrl),
+        initialToken: 'abc123',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Skill actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete Skill?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Skill berhasil dihapus.'), findsOneWidget);
+    expect(find.text('No skills found.'), findsOneWidget);
   });
 }

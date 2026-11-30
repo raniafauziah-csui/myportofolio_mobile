@@ -80,6 +80,49 @@ void main() {
     },
   );
 
+  test('updateSkill patches a skill with the token', () async {
+    final skill = Skill(
+      id: '5b4722b3-2b4e-4e8c-9aef-b0ff4d3e3210',
+      name: 'Flutter',
+      category: 'programming',
+      description: 'Updated description',
+    );
+    final client = MockClient((request) async {
+      expect(request.method, 'PATCH');
+      expect(
+        request.url.path,
+        '/api/v1/skills/5b4722b3-2b4e-4e8c-9aef-b0ff4d3e3210/',
+      );
+      expect(request.headers['Authorization'], 'Token abc123');
+      expect(jsonDecode(request.body), skill.toJson());
+      return _jsonResponse(_skillJson(description: 'Updated description'), 200);
+    });
+
+    final api = ApiClient(client: client, baseUrl: _baseUrl);
+    final updated = await api.updateSkill(skill, token: 'abc123');
+
+    expect(updated.description, 'Updated description');
+  });
+
+  test('deleteSkill deletes the skill with the token', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'DELETE');
+      expect(
+        request.url.path,
+        '/api/v1/skills/5b4722b3-2b4e-4e8c-9aef-b0ff4d3e3210/',
+      );
+      expect(request.headers['Authorization'], 'Token abc123');
+      return http.Response('', 204);
+    });
+
+    final api = ApiClient(client: client, baseUrl: _baseUrl);
+
+    await api.deleteSkill(
+      '5b4722b3-2b4e-4e8c-9aef-b0ff4d3e3210',
+      token: 'abc123',
+    );
+  });
+
   test('obtainToken posts credentials and returns the token', () async {
     final client = MockClient((request) async {
       expect(request.method, 'POST');
